@@ -133,8 +133,9 @@ class Controller:
             return
         dx, dy, angle = target_geometry(scene)
         target = self.profile.target(dx/vision.unit, dy/vision.unit) * vision.unit
+        # At the top edge, a visible tip and a clipped one are indistinguishable.
         if (
-            dx <= vision.px(65) or target >= scene.pivot[1] - vision.px(12)
+            dx <= vision.px(65) or target >= scene.pivot[1]
             or abs(dy) > vision.px(145)
             or not vision.px(20) < scene.pivot[0] - scene.player[0] < vision.px(50)
             or self.sample_period > .095

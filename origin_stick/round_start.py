@@ -3,6 +3,10 @@
 from math import hypot
 
 
+RETRY_NOT_CONFIRMED = "Retry was not confirmed"
+RETRY_CLICK_FAILED = "Retry click was not sent"
+
+
 class RoundStart:
     def __init__(self):
         self.reset()
@@ -18,9 +22,9 @@ class RoundStart:
         if self.first_frame is None:
             self.first_frame = now
         if self.clicked_at is not None and now-self.clicked_at > 6.0:
-            return "Riprova non confermato"
+            return RETRY_NOT_CONFIRMED
         if self.clicked_at is None and now-self.first_frame > 8.0:
-            return "Minigioco non riconosciuto"
+            return "Minigame not detected"
         if scene.result == "GAME OVER":
             self.ready_frames = 0
             if self.clicked_at is not None:
@@ -35,7 +39,7 @@ class RoundStart:
             x = left + x0 + int(point[0]*(x1-x0)/width)
             y = top + y0 + int(point[1]*(y1-y0)/height)
             if not click(window, x, y):
-                return "Click su Riprova non inviato"
+                return RETRY_CLICK_FAILED
             self.clicked_at = now
             return "retry"
         self.candidate = None

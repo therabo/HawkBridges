@@ -4,6 +4,8 @@ import ctypes as c
 from ctypes import wintypes as w
 from uuid import uuid4
 
+from .platforms.windows import bind
+
 
 WndProc = c.WINFUNCTYPE(c.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM)
 
@@ -21,12 +23,6 @@ class Paint(c.Structure):
         ("dc", w.HDC), ("erase", w.BOOL), ("rect", w.RECT), ("restore", w.BOOL),
         ("update", w.BOOL), ("reserved", c.c_byte * 32),
     ]
-
-
-def bind(lib, name, args, result):
-    function = getattr(lib, name)
-    function.argtypes, function.restype = args, result
-    return function
 
 
 def rgb(value):
@@ -65,7 +61,7 @@ class Overlay:
 
         self.bounds = None
         self.scale = 1.0
-        self.view = ("Pronto", "Avvia", False)
+        self.view = ("Ready", "Start", False)
         self.actions = set()
         self.pressed = None
         self.instance = bind(kernel, "GetModuleHandleW", [w.LPCWSTR], w.HINSTANCE)(None)

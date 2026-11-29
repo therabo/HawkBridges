@@ -73,7 +73,7 @@ class Capture:
                     raise
         if mode == "dxgi" and self.dx is None:
             self.mss.close()
-            raise RuntimeError("DXGI richiede Windows e un monitor singolo in questa implementazione")
+            raise RuntimeError("DXGI requires Windows and a single monitor")
 
     def close(self):
         if self.dx is not None:
@@ -117,7 +117,7 @@ class Capture:
             or left < virtual["left"] or top < virtual["top"]
             or right > virtual["left"] + virtual["width"] or bottom > virtual["top"] + virtual["height"]
         ):
-            raise ValueError("La finestra deve essere interamente visibile sul desktop")
+            raise ValueError("The window must be fully visible on the desktop")
         start = perf_counter()
         if self.dx is None:
             pixels = np.asarray(self.mss.grab(window.rect))
@@ -125,7 +125,7 @@ class Capture:
             roi = (left-virtual["left"], top-virtual["top"], right-virtual["left"], bottom-virtual["top"])
             pixels = self.dx.grab(region=roi, copy=False, new_frame_only=False)
             if pixels is None:
-                raise ScreenShotError("DXGI non ha restituito un fotogramma")
+                raise ScreenShotError("DXGI did not return a frame")
         end = perf_counter()
         height, width = pixels.shape[:2]
         x0, y0, x1, y1 = content_bounds(pixels)

@@ -5,9 +5,10 @@ from enum import Enum, auto
 from math import ceil, cos, hypot
 from statistics import median
 from time import perf_counter, sleep
+from typing import NamedTuple
 
 from .calibration import HoldCurve, distance_in, growth_fit, local_fit, representative, time_for, visible_onset
-from .vision import scene_stable, target_geometry
+from .geometry import scene_stable, target_geometry
 
 
 class State(Enum):
@@ -20,6 +21,16 @@ class State(Enum):
     WAITING_FOR_CROSSING = auto()
     EVALUATING_RESULT = auto()
     GAME_OVER = auto()
+
+
+class ReleasePlan(NamedTuple):
+    deadline: float
+    visual_deadline: float
+    observation: float
+    length: float
+    speed: float
+    acceleration: float
+    delay: float
 
 
 class Controller:
@@ -111,7 +122,7 @@ class Controller:
             self.log("target_unavailable", **self.detection_wait)
             self.reported_detection_wait = self.detection_wait["reason"]
         if not scene_stable(previous, scene, vision.px(5)):
-            self.detection_wait = dict(reason="scena non stabile o indicatore non leggibile")
+            self.detection_wait = dict(reason="Unstable scene or unreadable marker")
             self.still_since = None
             return
         if self.still_since is None:
@@ -128,13 +139,13 @@ class Controller:
             or not vision.px(20) < scene.pivot[0] - scene.player[0] < vision.px(50)
             or self.sample_period > .095
         ):
-            self.detection_wait = dict(reason="geometria o cadenza fuori intervallo",
+            self.detection_wait = dict(reason="Geometry or frame cadence out of range",
                                        dx_px720=dx/vision.unit, dy_px720=dy/vision.unit,
                                        length_px720=target/vision.unit, period_ms=self.sample_period*1000)
             return
         # Avoid arming when starting during an existing hold or crossing.
         if vision.vertical(scene.pivot) or vision.rotated(scene.pivot, hypot(dx, dy), angle):
-            self.detection_wait = dict(reason="asta già visibile")
+            self.detection_wait = dict(reason="Stick already visible")
             return
         self.transition(State.CALCULATING_TARGET)
         self.anchor, self.window = scene, window
@@ -148,7 +159,6 @@ class Controller:
         self.growth_tick = None
         self.onset_samples = []
         self.onset_delay = None
-        self.delay_used = None
         self.growth_seen = None
         self.rotation = []
         self.final_angles = []
@@ -166,7 +176,7 @@ class Controller:
         self.press_time = perf_counter()
         self.release_time = None
         if not self.keyboard.press(window):
-            self.stop("Impossibile premere Spazio con il focus attuale")
+            self.stop("Could not press Space with the current window focus")
             return
         self.active_attempt = True
         self.log("press", command_s=self.press_time, input_ms=(perf_counter()-self.press_time)*1000,
@@ -179,14 +189,14 @@ class Controller:
     def grow(self, frame, window, rod, narrow=False):
         unit = self.vision.unit
         if window != self.window or self.scene.result:
-            self.stop("Scena variata durante la crescita")
+            self.stop("Scene changed while the stick was growing")
             return
         if self.scene.current is None or abs(self.scene.pivot[0] - self.anchor.pivot[0]) > 5*unit:
             self.miss += 1
         else:
             self.miss = 0
         if self.miss >= 2:
-            self.stop("Origine incerta durante la crescita")
+            self.stop("Stick origin could not be confirmed during growth")
             return
         if self.last_growth_frame is not None and frame.time <= self.last_growth_frame:
             return
@@ -197,7 +207,7 @@ class Controller:
         if not self.rod:
             lost = frame.time - (self.growth_seen if self.growth_seen is not None else self.press_time)
             if lost > (max(.065, self.sample_period * 2.2) if self.samples else .34):
-                self.stop("Crescita dell'asta non visibile")
+                self.stop("Stick growth is not visible")
             return
         if self.growth_seen is None:
             self.log("growth_detected", age_after_press_ms=(frame.time-self.press_time)*1000,
@@ -212,7 +222,7 @@ class Controller:
                 if candidate is not None:
                     self.onset_delay = candidate
         elif frame.time - self.samples[-1][0] > max(.095, 3*self.sample_period):
-            self.stop("Lunghezza dell'asta invariata durante la crescita")
+            self.stop("Stick length stopped changing during growth")
             return
         prior_speed = self.profile.speed * unit
         acceleration = self.profile.acceleration * unit
@@ -221,7 +231,6 @@ class Controller:
         self.log("growth", frame_time=frame.time, length_px720=self.rod.length/unit,
                  speed_px720_s=self.speed/unit, capture_ms=frame.capture_ms)
         delay = self.profile.delay(self.sample_period, self.onset_delay)
-        self.delay_used = delay
         now = perf_counter()
         self.predicted = length + distance_in(now-observation+delay, self.speed, acceleration)
         travel = time_for(self.target-length, self.speed, acceleration)
@@ -250,12 +259,12 @@ class Controller:
             if calibrated is not None and abs(calibrated-duration) <= 1.1*self.phase_tick:
                 duration = calibrated
             deadline = self.press_time+duration
-        self.release_plan = (deadline, visual_deadline, observation, length, self.speed, acceleration, delay)
+        self.release_plan = ReleasePlan(deadline, visual_deadline, observation, length, self.speed, acceleration, delay)
         processing = max(0.0, now - frame.time - frame.capture_ms/2000)
         interval = min(.016, median(self.growth_intervals)) if self.growth_intervals else self.sample_period
         if deadline-now > interval + min(processing, .012):
             if now-self.press_time > 2.5:
-                self.stop("Limite della durata di pressione")
+                self.stop("Key hold duration limit")
             return
         self.commit_release(window)
 
@@ -272,7 +281,7 @@ class Controller:
         deadline, visual_deadline, observation, length, speed, acceleration, delay = self.release_plan
         unit = self.vision.unit
         if perf_counter()-observation > max(.065, 2.2*self.sample_period):
-            self.stop("Campione di crescita non aggiornato")
+            self.stop("Stale stick growth sample")
             return
         if not self.wait_for(deadline, window):
             return
@@ -333,7 +342,7 @@ class Controller:
             self.evaluate(False, frame.time)
             self.transition(State.GAME_OVER)
         elif age > 3.5 and self.active_attempt:
-            self.stop("Attraversamento non confermato")
+            self.stop("Crossing was not confirmed")
 
     def evaluate(self, success, time):
         self.transition(State.EVALUATING_RESULT)

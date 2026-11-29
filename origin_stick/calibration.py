@@ -76,7 +76,7 @@ class Profile:
             or not -140 <= profile.hold_offset <= 90
             or (profile.release_ms is not None and not 0 <= profile.release_ms <= 130)
         ):
-            raise ValueError("Profilo di calibrazione fuori intervallo")
+            raise ValueError("Calibration profile values are out of range")
         return profile
 
 

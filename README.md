@@ -1,77 +1,84 @@
 # HawkBridges
 
-Programma Python per automatizzare il minigioco di The Seven Deadly Sins: Origin. Il controller osserva la crescita dell’asta e preme e rilascia Spazio in base alla lunghezza del bersaglio.
+HawkBridges automates the bridge minigame in The Seven Deadly Sins: Origin. It observes the stick on screen and presses and releases Space based on the distance to the target platform.
 
-[Anteprima del pannello](anteprima-overlay.png)
+## Installation
 
-## Installazione
+Open a terminal in the project directory. Use Python 3.10–3.13.
 
-Apri un terminale nella cartella che contiene `requirements.txt`. Usa Python 3.10–3.13.
+**Windows with PowerShell**
 
-**Windows, PowerShell**
-
-```powershell
+~~~powershell
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+~~~
 
-**macOS e Linux**
+**macOS and Linux**
 
-```bash
+~~~bash
 python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt
-```
+~~~
 
-Negli esempi sotto, `python` indica l’interprete dell’ambiente virtuale. Puoi usare direttamente il percorso indicato sopra.
+The commands below use `python` from the virtual environment. You can also use its full path as shown above.
 
-| Sistema | Cattura | Finestra e tastiera |
+| Platform | Capture | Window and input |
 | --- | --- | --- |
-| Windows | DXGI con un monitor singolo, MSS come alternativa e su più monitor | Area client Win32 e SendInput |
-| macOS | MSS / Quartz | Finestra in primo piano via AppKit, tasti Quartz. Servono i permessi di registrazione schermo e, per l’automazione, Accessibilità. |
-| Linux | MSS su X11 | Finestra attiva tramite EWMH e tasti XTEST. Usa una sessione nativa X11 e un window manager EWMH. |
+| Windows | DXGI on a single monitor or MSS, including on multiple monitors | Win32 client area and SendInput |
+| macOS | MSS with Quartz | AppKit for the foreground window and Quartz for keyboard input. The terminal needs Screen Recording permission, plus Accessibility permission for automatic input. |
+| Linux | MSS on X11 | EWMH for the active window and XTEST for keyboard input. Use a native X11 session with an EWMH-compatible window manager. |
 
-Usa la modalità finestra senza bordi se la modalità esclusiva restituisce fotogrammi neri. Con `--capture mss` puoi scegliere il backend di cattura anche su Windows. [Documentazione MSS](https://python-mss.readthedocs.io/latest/usage.html) · [Documentazione DXcam](https://ra1nty.github.io/DXcam/) · [Specifiche XTEST](https://xorg.freedesktop.org/archive/X11R6.7.0/PDF/xtest.pdf)
+Use borderless windowed mode if exclusive fullscreen produces black frames. On Windows you can select MSS with `--capture mss`. [MSS documentation](https://python-mss.readthedocs.io/latest/usage.html) · [DXcam documentation](https://ra1nty.github.io/DXcam/) · [XTEST protocol](https://xorg.freedesktop.org/archive/X11R6.7.0/PDF/xtest.pdf)
 
-### Privilegi di input su Windows
+### Windows input privileges
 
-Esegui `python -m origin_stick --check-input` e porta il gioco in primo piano entro 15 secondi. Il comando legge i livelli di integrità dei processi e non invia tasti. Un controller con integrità standard (`0x2000`) non può inviare Spazio a un gioco con integrità elevata (`0x3000`). Il programma segnala questa condizione prima della prima pressione. [Microsoft, documentazione di SendInput e UIPI](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
+Run `python -m origin_stick --check-input` and bring the game to the foreground within 15 seconds. This command compares process integrity levels without sending keystrokes. A standard controller process (`0x2000`) cannot send Space to an elevated game process (`0x3000`). HawkBridges reports this before attempting input. [Microsoft SendInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 
-Se il gioco parte con privilegi standard, usa un terminale standard. Se il gioco richiede privilegi elevati, apri PowerShell come amministratore, conferma UAC e avvia dall’interno della cartella del progetto con l’interprete dell’ambiente virtuale. L’esempio si arma appena vede una partita giocabile.
+Use a standard terminal for a standard game process. If the game runs elevated, open PowerShell as administrator, confirm the Windows prompt, and run the command from the project directory.
 
-```powershell
-.\.venv\Scripts\python.exe -m origin_stick --auto --start --one-run --log partita.jsonl
-```
+~~~powershell
+.\.venv\Scripts\python.exe -m origin_stick --auto --start --one-run --log session.jsonl
+~~~
 
-## Avvio
+## Running HawkBridges
 
-### Pannello sopra il gioco su Windows
+### Windows overlay
 
-Con i privilegi richiesti dal gioco, avvia `python -m origin_stick --overlay`. Se il gioco gira come amministratore, puoi anche aprire **Avvia overlay (amministratore).cmd** dopo aver installato l’ambiente `.venv` nella cartella del progetto. Conferma l’avvio nel popup di Windows.
+Run `python -m origin_stick --overlay`. If the game runs as administrator, you can also open **Start overlay (administrator).cmd** after installing the virtual environment in `.venv`. Confirm the Windows prompt.
 
-Apri il minigioco e riporta la sua finestra in primo piano. Il pannello **Origin Stick** compare in alto a sinistra. Premi **Avvia** se la partita è già giocabile. A fine partita premi **Riprova e avvia** nel pannello. Il programma individua il pulsante del gioco, fa un solo clic e attende una scena giocabile prima di premere Spazio. **Ferma** mette in pausa l’automazione, **×** chiude il pannello. A fine partita il pannello resta disponibile per scegliere quando ripartire.
+Bring the minigame to the foreground. The **Origin Stick** overlay appears in the upper-left corner. Select **Start** when a round is ready. After a round ends, select **Retry and start**. HawkBridges clicks the game's retry button once and waits for the new round before pressing Space. **Stop** pauses automation and **×** closes the overlay. The overlay remains available after the round ends.
 
-Il pannello conserva il focus del gioco e scompare quando passi a un’altra finestra. Se la modalità fullscreen esclusiva lo nasconde, usa la modalità finestra senza bordi del gioco.
+The overlay keeps the game focused and hides when you switch windows. Use borderless windowed mode if exclusive fullscreen hides it.
 
-### Terminale e analisi visiva
+### Terminal and visual analysis
 
-```text
+~~~text
 python -m origin_stick --debug
-python -m origin_stick --auto --log partita.jsonl
-python -m origin_stick --auto --start --one-run --log prova.jsonl
-```
+python -m origin_stick --auto --log session.jsonl
+python -m origin_stick --auto --start --one-run --log single-round.jsonl
+~~~
 
-Il primo comando è di sola analisi visiva. Per il secondo, apri il minigioco e usa **F8** per avviare o mettere in pausa. Il terzo attende una scena giocabile e si arma automaticamente. Apri o riavvia la partita nel gioco. Dopo l’avvio, lascia la finestra in primo piano durante gli attraversamenti. **F9** controlla l’anteprima e **F10** chiude il programma. I tasti si impostano con `--toggle`, `--debug-key` e `--quit`. Su portatili può servire **Fn**.
+The first command displays the visual analysis. For the second, open the minigame and press **F8** to start or pause automation. The third waits for a playable round and starts automatically. Open or restart the round in the game and keep it in the foreground while crossing. **F9** toggles the debug preview and **F10** quits. Set different keys with `--toggle`, `--debug-key`, and `--quit`. On some laptops, hold **Fn** for the function keys.
 
-La finestra del gioco deve essere interamente sul desktop. Se l’anteprima prende il focus, riporta il gioco in primo piano e premi **F8** per riprendere. Tieni l’anteprima su un secondo monitor o accanto alla finestra di gioco. Il titolo predefinito riconosce anche «SevenDeadlySins». Se il tuo launcher espone un titolo diverso, passalo come espressione regolare a `--title`.
+The entire game window must be on-screen. If the preview takes focus, bring the game back to the foreground and press **F8** to resume. Place the preview next to the game or on another monitor. The default window pattern matches titles such as `SevenDeadlySins`. Use `--title` to supply a different regular expression.
 
-Solo la finestra selezionata e attiva può avviare una pressione. In caso di stop, errore o perdita di focus, il programma tenta subito di rilasciare l’eventuale pressione che ha avviato e interrompe il controllo. Un arresto forzato del processo può impedire la pulizia. Per analizzare un fallimento, apri il log JSONL e cerca gli eventi `press`, `growth`, `release`, `result` e `stop`. «Crescita dell’asta non visibile» indica che la risposta visiva attesa manca o che il rilevamento l’ha persa.
+HawkBridges presses Space only when the selected game window is active. When it stops, encounters an error, or loses focus, it attempts to release its own Space press. A forced process termination can prevent cleanup.
 
-Il pannello crea un log per ogni avvio nella cartella `logs`. `stop` indica una pausa durante la partita, `exit` registra la chiusura del programma e `error` un errore segnalato. Se il bersaglio sparisce per qualche fotogramma, il pannello resta in ricerca e riprende appena lo riconosce. Un’interruzione della cattura durante la crescita rilascia Spazio.
+The overlay writes a session log to `logs/`. Look for `press`, `growth`, `release`, and `result` to follow an attempt. The `stop`, `exit`, and `error` events explain pauses, exits, and errors. HawkBridges keeps looking when a target is briefly obscured. If capture fails during stick growth, it releases Space.
 
-## Calibrazione
+## Calibration
 
-Il controller carica `profilo.json` all’avvio e adatta la stima di crescita e ritardo durante la partita. Usa `--profile` per caricare un profilo personalizzato e `--save-profile` per salvare gli aggiornamenti della sessione.
+HawkBridges loads `config/profile.json` by default and updates its growth and latency estimates during the round. Existing working directories with a `profilo.json` file continue to use that file. Use `--profile` to select a specific profile and `--save-profile` to save updates from the session.
 
-Con DXGI su Windows il controller segue la crescita dell’asta su una striscia a risoluzione nativa e sincronizza la pressione e il rilascio quando rileva una cadenza stabile. La cattura riconosce le bande nere simmetriche e usa l’area di gioco per la mira e per il clic su «Riprova».
+With DXGI, HawkBridges follows the stick at native resolution in a narrow capture region and synchronizes input when it detects a stable cadence. It detects symmetric black bars and uses the game viewport to aim and click Retry.
 
-`capture.py` e `platform_io.py` gestiscono i backend. `vision.py` identifica piattaforme, personaggio, bersaglio e asta. `calibration.py` gestisce modello e stime. `control.py` contiene il controllo e la macchina a stati. Il programma usa i fotogrammi e le API standard per la tastiera.
+## Project layout
+
+| Path | Responsibility |
+| --- | --- |
+| `origin_stick/cli.py`, `application.py` | Command-line options, session lifecycle, and coordination |
+| `origin_stick/capture.py`, `vision.py`, `geometry.py` | Frame acquisition, visual detection, and screen-space game geometry |
+| `origin_stick/control.py`, `calibration.py`, `round_start.py` | Game state and Space timing, calibration, and Retry coordination |
+| `origin_stick/platform_io.py`, `platforms/` | Focus and input guards, with native Windows, macOS, and X11 backends |
+| `origin_stick/ui.py`, `windows_overlay.py`, `diagnostics.py` | Debug preview, Windows overlay, and session diagnostics |
+| `config/profile.json` | Default calibration profile |

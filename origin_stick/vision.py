@@ -1,51 +1,10 @@
 """Detect the bridge scene in screen pixels using color and shape."""
 
-from dataclasses import dataclass
-from math import atan2
-
 import cv2
 import numpy as np
 
 
-@dataclass(frozen=True)
-class Platform:
-    left: int
-    right: int
-    y: int
-    center: float
-    yellow_width: int
-    blue_left: int
-    blue_right: int
-
-    @property
-    def target(self):
-        return self.center, self.y - 1.0
-
-
-@dataclass(frozen=True)
-class Scene:
-    platforms: tuple[Platform, ...]
-    player: tuple[float, float] | None
-    current: Platform | None
-    next: Platform | None
-    result: str | None
-
-    @property
-    def pivot(self):
-        if self.current is None:
-            return None
-        return self.current.right - 1.0, self.current.y - 1.0
-
-    @property
-    def ready(self):
-        return self.pivot is not None and self.next is not None and self.result is None
-
-
-@dataclass(frozen=True)
-class Stick:
-    tip: tuple[float, float]
-    length: float
-    angle: float
+from .geometry import Platform, Scene, Stick
 
 
 def mask(hsv, lower, upper):
@@ -64,10 +23,9 @@ def spans(binary):
 
 class Vision:
     def __init__(self):
-        self.image = self.hsv = None
+        self.hsv = None
 
     def update(self, image):
-        self.image = image
         self.hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
         self.h, self.w = image.shape[:2]
         self.unit = self.h / 720
@@ -133,8 +91,7 @@ class Vision:
         for row in range(len(strip) - 1, -1, -1):
             if not gold[row, ix]:
                 continue
-            inner = next(((a, b) for a, b in spans(gold[row]) if a <= ix < b), None)
-            a, b = inner
+            a, b = next((a, b) for a, b in spans(gold[row]) if a <= ix < b)
             pad, gap = self.px(23), self.px(4)
             blue_runs = [(u, v) for u, v in spans(blue[row]) if self.px(3) <= v - u <= pad]
             left = [(u, v) for u, v in blue_runs if a - gap <= v <= a + gap and u < a]
@@ -144,7 +101,7 @@ class Vision:
             blue_left = left[-1][0]
             blue_right = right[0][1]
             whole = brown[row].copy()
-            whole[blue_left - gap if blue_left >= gap else 0:min(blue_right + gap, len(whole))] = 255
+            whole[max(0, blue_left - gap):min(blue_right + gap, len(whole))] = 255
             whole = cv2.morphologyEx(whole[None, :], cv2.MORPH_CLOSE,
                                      np.ones((1, 2 * self.px(5) + 1), np.uint8))[0]
             lft, rgt = next((u, v) for u, v in spans(whole) if u <= ix < v)
@@ -163,7 +120,6 @@ class Vision:
             top = next((u for u, v in spans(continuous) if u <= row < v and row - u >= self.px(5)), None)
             if top is None:
                 continue
-            # A cast shadow and a dark trim occur just above the solid brown cap.
             top_y = y0 + top
             if not self.px(6) <= y0 + row - top_y <= self.px(17):
                 continue
@@ -208,7 +164,6 @@ class Vision:
                 return "GAME OVER"
             if np.mean(hud[round(.30*h), w//10:9*w//10, 2]) < 155:
                 return "START"
-        # The result ribbon crosses both edges, leaving the platforms visible below.
         ribbon = hud[round(.43*h):round(.57*h)]
         rows = np.concatenate((ribbon[:, w//14:w//4: max(1, w//70)],
                                ribbon[:, 3*w//4:13*w//14: max(1, w//70)]), axis=1)
@@ -252,8 +207,7 @@ class Vision:
         x, y = map(round, pivot)
         radius = self.px(4)
         x0, x1 = max(0, x - radius), min(self.w, x + radius + 1)
-        max_length = y
-        if max_length <= self.px(7):
+        if y <= self.px(7):
             return None
         return self.vertical_slice(self.hsv[:y, x0:x1], pivot, 1, prior)
 
@@ -306,16 +260,3 @@ class Vision:
         i = np.argmax(np.where(valid, scores, -np.inf))
         length, theta = float(lengths[i] - .5), float(angles[i])
         return Stick((x + np.cos(theta)*length, y + np.sin(theta)*length), length, theta)
-
-
-def target_geometry(scene):
-    x, y = scene.pivot
-    tx, ty = scene.next.target
-    return tx - x, ty - y, atan2(ty - y, tx - x)
-
-
-def scene_stable(a, b, epsilon):
-    if not (a and b and a.ready and b.ready):
-        return False
-    ap, bp = (*a.pivot, *a.next.target, *a.player), (*b.pivot, *b.next.target, *b.player)
-    return max(abs(x - y) for x, y in zip(ap, bp)) <= epsilon

@@ -15,10 +15,10 @@ from .calibration import Profile
 from .capture import Capture
 from .control import Controller, State
 from .platform_io import Keyboard, backend
-from .record import DEFAULT_TITLE
 from .vision import Vision
 
 
+DEFAULT_TITLE = r"Seven\s*Deadly\s*Sins"
 PREVIEW = "Origin Stick - debug"
 
 

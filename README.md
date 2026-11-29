@@ -1,6 +1,6 @@
 # HawkBridges
 
-Programma Python per analizzare il minigioco di The Seven Deadly Sins: Origin e controllare Spazio usando la lunghezza visibile dell’asta. Il profilo incluso è ricavato da una partita reale su Windows. Qui il gioco gira con privilegi elevati e richiede un controller con privilegi compatibili per ricevere Spazio. I risultati sono nel [report sperimentale](REPORT.md).
+Programma Python per automatizzare il minigioco di The Seven Deadly Sins: Origin. Il controller osserva la crescita dell’asta e preme e rilascia Spazio in base alla lunghezza del bersaglio.
 
 [Anteprima del pannello](anteprima-overlay.png)
 
@@ -30,7 +30,7 @@ Negli esempi sotto, `python` indica l’interprete dell’ambiente virtuale. Puo
 | macOS | MSS / Quartz | Finestra in primo piano via AppKit, tasti Quartz. Servono i permessi di registrazione schermo e, per l’automazione, Accessibilità. |
 | Linux | MSS su X11 | Finestra attiva tramite EWMH e tasti XTEST. Usa una sessione nativa X11 e un window manager EWMH. |
 
-La cattura della finestra è stata verificata su Windows 11 a 3840 × 2160. macOS e Linux sono implementati e richiedono una prova con il gioco. Usa la modalità finestra senza bordi se la modalità esclusiva restituisce fotogrammi neri. Con `--capture mss` puoi scegliere il backend di cattura anche su Windows. [Documentazione MSS](https://python-mss.readthedocs.io/latest/usage.html) · [Documentazione DXcam](https://ra1nty.github.io/DXcam/) · [Specifiche XTEST](https://xorg.freedesktop.org/archive/X11R6.7.0/PDF/xtest.pdf)
+Usa la modalità finestra senza bordi se la modalità esclusiva restituisce fotogrammi neri. Con `--capture mss` puoi scegliere il backend di cattura anche su Windows. [Documentazione MSS](https://python-mss.readthedocs.io/latest/usage.html) · [Documentazione DXcam](https://ra1nty.github.io/DXcam/) · [Specifiche XTEST](https://xorg.freedesktop.org/archive/X11R6.7.0/PDF/xtest.pdf)
 
 ### Privilegi di input su Windows
 
@@ -68,20 +68,10 @@ Solo la finestra selezionata e attiva può avviare una pressione. In caso di sto
 
 Il pannello crea un log per ogni avvio nella cartella `logs`. `stop` indica una pausa durante la partita, `exit` registra la chiusura del programma e `error` un errore segnalato. Se il bersaglio sparisce per qualche fotogramma, il pannello resta in ricerca e riprende appena lo riconosce. Un’interruzione della cattura durante la crescita rilascia Spazio.
 
-## Calibrazione e misure
+## Calibrazione
 
-```text
-python -m origin_stick.record acquisizione --seconds 45
-python -m origin_stick.calibrate acquisizione --report analisi.json --profile profilo-locale.json
-python -m origin_stick --auto --profile profilo-locale.json --log sessione.jsonl --save-profile profilo-aggiornato.json
-```
+Il controller carica `profilo.json` all’avvio e adatta la stima di crescita e ritardo durante la partita. Usa `--profile` per caricare un profilo personalizzato e `--save-profile` per salvare gli aggiornamenti della sessione.
 
-Il registratore cattura la regione client solo mentre il gioco è in primo piano. In quei 45 secondi prova alcune pressioni di durata diversa e, se possibile, attraversa piattaforme con dislivelli differenti. La cartella di acquisizione deve essere nuova. Il calibratore estrae velocità, campioni delle rotazioni, stime di errore e spostamento della scena. Richiede almeno tre crescite e due arrivi misurabili prima di generare un profilo. Il file incluso `profilo.json` inizializza una sessione con il modello selezionato e la velocità mediana della prova Windows.
-
-Il programma misura i tempi con un orologio monotono. Durante la crescita aggiorna la velocità con le osservazioni recenti, tiene conto dell’accelerazione e stima il primo ritardo dai fotogrammi iniziali. Quando la rotazione rende leggibile la lunghezza effettiva, aggiorna la stima del ritardo per gli attraversamenti successivi. `--save-profile` esporta gli aggiornamenti. Le durate di cattura, l’età del campione al rilascio e la stima del ritardo effettivo compaiono come metriche distinte. I valori senza campioni validi sono `null`.
-
-Con DXGI su Windows la crescita viene seguita su una striscia stretta a risoluzione nativa. Quando riconosce una cadenza stabile, il controller sincronizza la pressione e il rilascio con gli aggiornamenti del gioco. Su piattaforme molto strette la lunghezza di un singolo scatto può superare la zona «Perfect». Le prove alle impostazioni attuali sono nel [report](REPORT.md).
-
-La cattura riconosce le bande nere simmetriche e usa l’area di gioco per la mira e per il clic su «Riprova». La verifica offline copre finestre fino a 5120 × 1440 e cadenze simulate da 24 a 144 FPS. Dalla cartella del progetto, esegui `python -m unittest discover -s tests -v` per ripetere la suite inclusa, senza aprire il minigioco.
+Con DXGI su Windows il controller segue la crescita dell’asta su una striscia a risoluzione nativa e sincronizza la pressione e il rilascio quando rileva una cadenza stabile. La cattura riconosce le bande nere simmetriche e usa l’area di gioco per la mira e per il clic su «Riprova».
 
 `capture.py` e `platform_io.py` gestiscono i backend. `vision.py` identifica piattaforme, personaggio, bersaglio e asta. `calibration.py` gestisce modello e stime. `control.py` contiene il controllo e la macchina a stati. Il programma usa i fotogrammi e le API standard per la tastiera.

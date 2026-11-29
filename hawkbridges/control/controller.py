@@ -7,8 +7,8 @@ from statistics import median
 from time import perf_counter, sleep
 from typing import NamedTuple
 
+from ..vision.geometry import scene_stable, target_geometry
 from .calibration import HoldCurve, distance_in, growth_fit, local_fit, representative, time_for, visible_onset
-from .geometry import scene_stable, target_geometry
 
 
 class State(Enum):

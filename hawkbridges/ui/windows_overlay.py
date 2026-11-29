@@ -4,8 +4,8 @@ import ctypes as c
 from ctypes import wintypes as w
 from uuid import uuid4
 
-from . import APP_NAME
-from .platforms.windows import bind
+from .. import APP_NAME
+from ..platforms.windows import bind
 
 
 WndProc = c.WINFUNCTYPE(c.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM)

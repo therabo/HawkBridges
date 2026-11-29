@@ -7,19 +7,23 @@ from time import perf_counter, sleep
 import cv2
 from mss.exception import ScreenShotError
 
-from .calibration import Profile
-from .capture import Capture
-from .control import Controller, State
+from ..control.calibration import Profile
+from ..control.controller import Controller, State
+from ..platforms.io import Keyboard, backend
+from ..ui.views import PAUSED, RETRY_CLICK_NOT_SENT, RETRY_FAILED, show_preview, update_overlay
+from ..vision.capture import Capture
+from ..vision.detector import Vision
 from .diagnostics import RunLog
-from .platform_io import Keyboard, backend
-from .round_start import RoundStart
-from .ui import PAUSED, show_preview, update_overlay
-from .vision import Vision
+from .round_start import RETRY_CLICK_FAILED, RETRY_NOT_CONFIRMED, RoundStart
 
 
 INACTIVE_STATES = (State.IDLE, State.GAME_OVER)
 DURATION_LIMIT = "Duration limit"
 OVERLAY_CLOSED = "Overlay closed"
+RETRY_STOP_LABELS = {
+    RETRY_NOT_CONFIRMED: RETRY_FAILED,
+    RETRY_CLICK_FAILED: RETRY_CLICK_NOT_SENT,
+}
 
 
 class Session:
@@ -49,7 +53,7 @@ class Session:
             self.capture = Capture(args.width, args.capture)
             self.vision = Vision()
             if args.overlay:
-                from .windows_overlay import Overlay
+                from ..ui.windows_overlay import Overlay
 
                 self.overlay = Overlay(self.native.user)
                 self.restart = RoundStart()
@@ -292,7 +296,11 @@ class Session:
                 controller.start()
                 self.armed = False
         if self.overlay:
-            update_overlay(self.overlay, window, controller, self.armed, self.restart, self.log.last_stop)
+            stop = self.log.last_stop
+            update_overlay(
+                self.overlay, window, controller, self.armed, self.restart, stop,
+                stop_label=RETRY_STOP_LABELS.get(stop),
+            )
             if controller.state == State.GAME_OVER and not self.armed:
                 self.deadline = None
         return processing_ms

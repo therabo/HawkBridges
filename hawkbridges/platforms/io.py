@@ -6,15 +6,15 @@ import sys
 
 def backend():
     if sys.platform == "win32":
-        from .platforms.windows import Windows
+        from .windows import Windows
 
         return Windows()
     if sys.platform == "darwin":
-        from .platforms.macos import Mac
+        from .macos import Mac
 
         return Mac()
     if sys.platform.startswith("linux"):
-        from .platforms.x11 import X11
+        from .x11 import X11
 
         return X11()
     raise RuntimeError(f"Unsupported platform: {sys.platform}")

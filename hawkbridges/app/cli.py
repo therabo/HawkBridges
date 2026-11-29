@@ -8,8 +8,8 @@ from time import perf_counter, sleep
 
 import cv2
 
-from .application import Session
-from .platform_io import Keyboard, backend
+from ..platforms.io import Keyboard, backend
+from .session import Session
 
 
 DEFAULT_TITLE = r"Seven\s*Deadly\s*Sins"

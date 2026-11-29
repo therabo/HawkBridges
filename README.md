@@ -76,9 +76,9 @@ With DXGI, HawkBridges follows the stick at native resolution in a narrow captur
 
 | Path | Responsibility |
 | --- | --- |
-| `hawkbridges/cli.py`, `application.py` | Command-line options, session lifecycle, and coordination |
-| `hawkbridges/capture.py`, `vision.py`, `geometry.py` | Frame acquisition, visual detection, and screen-space game geometry |
-| `hawkbridges/control.py`, `calibration.py`, `round_start.py` | Game state and Space timing, calibration, and Retry coordination |
-| `hawkbridges/platform_io.py`, `platforms/` | Focus and input guards, with native Windows, macOS, and X11 backends |
-| `hawkbridges/ui.py`, `windows_overlay.py`, `diagnostics.py` | Debug preview, Windows overlay, and session diagnostics |
+| `hawkbridges/app/` | Command-line options, session lifecycle, round startup, and diagnostics |
+| `hawkbridges/control/` | Game state, Space timing, and calibration |
+| `hawkbridges/vision/` | Frame acquisition, visual detection, and screen-space game geometry |
+| `hawkbridges/platforms/` | Input and focus handling, with native Windows, macOS, and X11 backends |
+| `hawkbridges/ui/` | Debug preview and native Windows overlay |
 | `config/profile.json` | Default calibration profile |

@@ -2,12 +2,13 @@
 
 import cv2
 
-from . import APP_NAME
-from .control import State
-from .round_start import RETRY_CLICK_FAILED, RETRY_NOT_CONFIRMED
+from .. import APP_NAME
+from ..control.controller import State
 
 
 PAUSED = "Paused"
+RETRY_FAILED = "Retry failed"
+RETRY_CLICK_NOT_SENT = "Click not sent"
 PREVIEW = f"{APP_NAME} - debug"
 
 
@@ -49,7 +50,7 @@ def show_preview(controller, frame, processing_ms):
     cv2.waitKey(1)
 
 
-def update_overlay(overlay, window, controller, armed, restart, stop):
+def update_overlay(overlay, window, controller, armed, restart, stop, *, stop_label=None):
     if armed:
         status = "Retrying…" if restart.clicked_at is not None else "Starting…"
         action, active = "Cancel", True
@@ -62,10 +63,8 @@ def update_overlay(overlay, window, controller, armed, restart, stop):
         action, active = ("Retry and start" if finished else "Start"), False
         if stop and stop.startswith("Windows UIPI"):
             status = "Administrator required"
-        elif stop == RETRY_NOT_CONFIRMED:
-            status = "Retry failed"
-        elif stop == RETRY_CLICK_FAILED:
-            status = "Click not sent"
+        elif stop_label is not None:
+            status = stop_label
         elif finished:
             status = "Round ended"
         elif stop == PAUSED:

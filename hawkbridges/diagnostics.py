@@ -13,7 +13,7 @@ class RunLog:
         if overlay and path is None:
             directory = Path("logs")
             directory.mkdir(exist_ok=True)
-            path = directory / datetime.now().strftime("origin-%Y%m%d-%H%M%S-%f.jsonl")
+            path = directory / datetime.now().strftime("hawkbridges-%Y%m%d-%H%M%S-%f.jsonl")
         return cls(path)
 
     def __init__(self, file):

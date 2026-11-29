@@ -27,7 +27,7 @@ def args_from_cli():
     parser.add_argument("--overlay", action="store_true", help="show the Windows overlay with automatic Retry")
     parser.add_argument("--check-input", action="store_true", help="check Windows input privileges without sending keystrokes")
     parser.add_argument("--start", action="store_true", help="start when a round is ready")
-    parser.add_argument("--one-run", action="store_true", help="exit at the first round end after an attempt")
+    parser.add_argument("--one-run", action="store_true", help="exit terminal mode at the first round end after an attempt")
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--title", default=DEFAULT_TITLE, help="regular expression for the window title")
     parser.add_argument("--profile", type=Path, default=default_profile_path())
@@ -36,7 +36,7 @@ def args_from_cli():
     parser.add_argument("--capture", choices=("auto", "dxgi", "mss"), default="auto")
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--fps", type=float, default=75)
-    parser.add_argument("--seconds", type=float, help="maximum session duration")
+    parser.add_argument("--seconds", type=float, help="maximum session duration in terminal mode or automation duration in overlay mode")
     for flag, default in (("toggle", "F8"), ("debug-key", "F9"), ("quit", "F10")):
         parser.add_argument(f"--{flag}", default=default, type=str.upper)
     args = parser.parse_args()

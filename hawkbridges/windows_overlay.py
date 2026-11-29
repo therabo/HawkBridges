@@ -4,6 +4,7 @@ import ctypes as c
 from ctypes import wintypes as w
 from uuid import uuid4
 
+from . import APP_NAME
 from .platforms.windows import bind
 
 
@@ -65,7 +66,7 @@ class Overlay:
         self.actions = set()
         self.pressed = None
         self.instance = bind(kernel, "GetModuleHandleW", [w.LPCWSTR], w.HINSTANCE)(None)
-        self.class_name = "OriginStickOverlay_" + uuid4().hex
+        self.class_name = f"{APP_NAME}Overlay_" + uuid4().hex
         self.proc = WndProc(self.handle)
         cursor = bind(user, "LoadCursorW", [w.HINSTANCE, c.c_void_p], w.HANDLE)(None, 32512)
         register = bind(user, "RegisterClassW", [c.POINTER(WindowClass)], w.ATOM)
@@ -76,7 +77,7 @@ class Overlay:
             w.HWND, w.HMENU, w.HINSTANCE, c.c_void_p,
         ], w.HWND)
         flags = 0x08000000 | 0x00080000 | 0x00000080  # NOACTIVATE, LAYERED, TOOLWINDOW
-        self.hwnd = create(flags, self.class_name, "Origin Stick", 0x80000000,
+        self.hwnd = create(flags, self.class_name, APP_NAME, 0x80000000,
                            0, 0, self.WIDTH, self.HEIGHT, None, None, self.instance, None)
         if not self.hwnd:
             error = c.WinError(c.get_last_error())
@@ -157,7 +158,7 @@ class Overlay:
             self.shape(dc, self.MAIN, rgb("2A4256" if active else "80E5BE"), 13)
             self.shape(dc, self.EXIT, rgb("233344"), 11)
             self.bk_mode(dc, 1)
-            self.label(dc, (13, 10, 167, 32), "Origin Stick", "F5F8FC", 17, 650)
+            self.label(dc, (13, 10, 167, 32), APP_NAME, "F5F8FC", 17, 650)
             self.label(dc, (24, 33, 170, 54), status, "C6D4E0", 13)
             self.label(dc, self.MAIN, action, "F4FAFF" if active else "09261E", 15, 650, True)
             self.label(dc, self.EXIT, "×", "E4EEF8", 20, 600, True)

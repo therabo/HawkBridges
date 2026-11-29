@@ -2,12 +2,13 @@
 
 import cv2
 
+from . import APP_NAME
 from .control import State
 from .round_start import RETRY_CLICK_FAILED, RETRY_NOT_CONFIRMED
 
 
 PAUSED = "Paused"
-PREVIEW = "Origin Stick - debug"
+PREVIEW = f"{APP_NAME} - debug"
 
 
 def show_preview(controller, frame, processing_ms):

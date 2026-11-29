@@ -33,7 +33,9 @@ class Session:
         self.last_full_capture = 0.0
         self.capture_failed_at = self.exit_reason = None
         self.key_state = dict.fromkeys((args.toggle, args.debug_key, args.quit), False)
-        self.began = perf_counter()
+        self.deadline = None
+        if args.seconds is not None and (not args.overlay or self.armed):
+            self.deadline = perf_counter() + args.seconds
 
     def run(self):
         args = self.args
@@ -52,9 +54,10 @@ class Session:
                 self.overlay = Overlay(self.native.user)
                 self.restart = RoundStart()
             self.controller = Controller(self.keyboard, self.vision, self.profile, self.log, self.keep_running)
+            exit_control = "× closes overlay" if self.overlay is not None else f"{args.quit} quit"
             print(
                 f"Capture: {self.capture.name}. {args.toggle} start/pause, "
-                f"{args.debug_key} debug, {args.quit} quit.",
+                f"{args.debug_key} debug, {exit_control}.",
                 flush=True,
             )
             if not args.auto:
@@ -87,24 +90,43 @@ class Session:
         self.key_state[key] = down
         return pressed
 
-    def keep_running(self, expected):
-        args = self.args
-        buttons = self.overlay.poll() if self.overlay else ()
-        if self.key_pressed(args.quit):
-            self.exit_reason = args.quit
-            self.running = False
-        if args.seconds and perf_counter() - self.began >= args.seconds:
-            self.exit_reason = DURATION_LIMIT
-            self.running = False
+    def pause_automation(self, reason=PAUSED):
+        self.controller.stop(reason)
+        self.armed = False
+        if self.overlay is not None:
+            self.deadline = None
+
+    def close_requested(self, buttons):
         if "close" in buttons:
             self.exit_reason = OVERLAY_CLOSED
+        elif self.overlay is not None or not self.key_pressed(self.args.quit):
+            return False
+        else:
+            self.exit_reason = self.args.quit
+        self.running = False
+        return True
+
+    def expire_if_due(self, now):
+        if self.deadline is None or now < self.deadline:
+            return False
+        if self.overlay is not None:
+            self.pause_automation(DURATION_LIMIT)
+        else:
+            self.exit_reason = DURATION_LIMIT
             self.running = False
-        if not self.running:
+        return True
+
+    def keep_running(self, expected):
+        buttons = self.overlay.poll() if self.overlay else ()
+        if self.close_requested(buttons) or not self.running:
             self.controller.stop("Stop requested")
             return False
-        if self.key_pressed(args.toggle) or "toggle" in buttons:
-            self.controller.stop(PAUSED)
-            self.armed = False
+        if self.deadline is not None and self.expire_if_due(perf_counter()):
+            if not self.running:
+                self.controller.stop("Stop requested")
+            return False
+        if self.key_pressed(self.args.toggle) or "toggle" in buttons:
+            self.pause_automation()
             return False
         if self.keyboard.active() != expected:
             self.controller.stop("Window focus or dimensions changed")
@@ -113,12 +135,13 @@ class Session:
 
     def run_loop(self):
         args, controller, capture = self.args, self.controller, self.capture
-        while self.running and (args.seconds is None or perf_counter() - self.began < args.seconds):
+        while self.running:
             now = perf_counter()
             buttons = self.overlay.poll() if self.overlay else ()
-            if self.key_pressed(args.quit) or "close" in buttons:
-                self.exit_reason = OVERLAY_CLOSED if "close" in buttons else args.quit
+            if self.close_requested(buttons):
                 break
+            if self.deadline is not None and self.expire_if_due(now):
+                continue
             if self.key_pressed(args.debug_key):
                 self.debug = not self.debug
                 if not self.debug:
@@ -154,7 +177,10 @@ class Session:
                 continue
 
             processing_ms = self.observe_frame(frame, window)
-            if args.one_run and controller.state == State.GAME_OVER and (self.log.results or self.log.interrupted):
+            if (
+                self.overlay is None and args.one_run and controller.state == State.GAME_OVER
+                and (self.log.results or self.log.interrupted)
+            ):
                 self.exit_reason = "Round ended"
                 break
             if self.debug:
@@ -181,12 +207,13 @@ class Session:
                 self.armed, toggled = False, False
         if toggled and args.auto:
             if not inactive or self.armed:
-                controller.stop(PAUSED)
-                self.armed = False
+                self.pause_automation()
             elif self.overlay:
                 self.restart.reset()
                 self.log.last_stop = None
                 self.armed = True
+                if args.seconds is not None:
+                    self.deadline = perf_counter() + args.seconds
             elif window:
                 controller.start()
                 self.armed = False
@@ -266,6 +293,8 @@ class Session:
                 self.armed = False
         if self.overlay:
             update_overlay(self.overlay, window, controller, self.armed, self.restart, self.log.last_stop)
+            if controller.state == State.GAME_OVER and not self.armed:
+                self.deadline = None
         return processing_ms
 
     def close(self):

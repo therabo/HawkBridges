@@ -32,30 +32,30 @@ Use borderless windowed mode if exclusive fullscreen produces black frames. On W
 
 ### Windows input privileges
 
-Run `python -m origin_stick --check-input` and bring the game to the foreground within 15 seconds. This command compares process integrity levels without sending keystrokes. A standard controller process (`0x2000`) cannot send Space to an elevated game process (`0x3000`). HawkBridges reports this before attempting input. [Microsoft SendInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
+Run `python -m hawkbridges --check-input` and bring the game to the foreground within 15 seconds. This command compares process integrity levels without sending keystrokes. A standard controller process (`0x2000`) cannot send Space to an elevated game process (`0x3000`). HawkBridges reports this before attempting input. [Microsoft SendInput documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 
 Use a standard terminal for a standard game process. If the game runs elevated, open PowerShell as administrator, confirm the Windows prompt, and run the command from the project directory.
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m origin_stick --auto --start --one-run --log session.jsonl
+.\.venv\Scripts\python.exe -m hawkbridges --auto --start --one-run --log session.jsonl
 ~~~
 
 ## Running HawkBridges
 
 ### Windows overlay
 
-Run `python -m origin_stick --overlay`. If the game runs as administrator, you can also open **Start overlay (administrator).cmd** after installing the virtual environment in `.venv`. Confirm the Windows prompt.
+Run `python -m hawkbridges --overlay`. If the game runs as administrator, you can also open **Start overlay (administrator).cmd** after installing the virtual environment in `.venv`. Confirm the Windows prompt.
 
-Bring the minigame to the foreground. The **Origin Stick** overlay appears in the upper-left corner. Select **Start** when a round is ready. After a round ends, select **Retry and start**. HawkBridges clicks the game's retry button once and waits for the new round before pressing Space. **Stop** pauses automation and **×** closes the overlay. The overlay remains available after the round ends.
+Bring the minigame to the foreground. The **HawkBridges** overlay appears in the upper-left corner. Select **Start** when a round is ready. After a round ends, select **Retry and start**. HawkBridges clicks the game's retry button once and waits for the new round before pressing Space. **Stop** releases Space and pauses automation. The overlay stays open, so you can select **Start** again or use **Retry and start** after a round ends. Select **×** to close the overlay.
 
-The overlay keeps the game focused and hides when you switch windows. Use borderless windowed mode if exclusive fullscreen hides it.
+The overlay keeps the game focused and hides when you switch windows. The quit shortcut and `--one-run` exit terminal mode. In overlay mode, `--seconds` pauses automation when the time limit is reached. Use borderless windowed mode if exclusive fullscreen hides it.
 
 ### Terminal and visual analysis
 
 ~~~text
-python -m origin_stick --debug
-python -m origin_stick --auto --log session.jsonl
-python -m origin_stick --auto --start --one-run --log single-round.jsonl
+python -m hawkbridges --debug
+python -m hawkbridges --auto --log session.jsonl
+python -m hawkbridges --auto --start --one-run --log single-round.jsonl
 ~~~
 
 The first command displays the visual analysis. For the second, open the minigame and press **F8** to start or pause automation. The third waits for a playable round and starts automatically. Open or restart the round in the game and keep it in the foreground while crossing. **F9** toggles the debug preview and **F10** quits. Set different keys with `--toggle`, `--debug-key`, and `--quit`. On some laptops, hold **Fn** for the function keys.
@@ -76,9 +76,9 @@ With DXGI, HawkBridges follows the stick at native resolution in a narrow captur
 
 | Path | Responsibility |
 | --- | --- |
-| `origin_stick/cli.py`, `application.py` | Command-line options, session lifecycle, and coordination |
-| `origin_stick/capture.py`, `vision.py`, `geometry.py` | Frame acquisition, visual detection, and screen-space game geometry |
-| `origin_stick/control.py`, `calibration.py`, `round_start.py` | Game state and Space timing, calibration, and Retry coordination |
-| `origin_stick/platform_io.py`, `platforms/` | Focus and input guards, with native Windows, macOS, and X11 backends |
-| `origin_stick/ui.py`, `windows_overlay.py`, `diagnostics.py` | Debug preview, Windows overlay, and session diagnostics |
+| `hawkbridges/cli.py`, `application.py` | Command-line options, session lifecycle, and coordination |
+| `hawkbridges/capture.py`, `vision.py`, `geometry.py` | Frame acquisition, visual detection, and screen-space game geometry |
+| `hawkbridges/control.py`, `calibration.py`, `round_start.py` | Game state and Space timing, calibration, and Retry coordination |
+| `hawkbridges/platform_io.py`, `platforms/` | Focus and input guards, with native Windows, macOS, and X11 backends |
+| `hawkbridges/ui.py`, `windows_overlay.py`, `diagnostics.py` | Debug preview, Windows overlay, and session diagnostics |
 | `config/profile.json` | Default calibration profile |
